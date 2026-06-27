@@ -1,0 +1,1685 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Sparkles, 
+  Settings, 
+  HelpCircle, 
+  Briefcase, 
+  Calendar, 
+  FileText, 
+  Video, 
+  TrendingUp, 
+  Layers, 
+  AlertTriangle, 
+  Copy, 
+  Check, 
+  Loader2, 
+  Upload, 
+  RefreshCw, 
+  Flame, 
+  DollarSign, 
+  Target, 
+  MapPin, 
+  Users, 
+  Layers3, 
+  Compass, 
+  ChevronRight,
+  Maximize2,
+  Trash2,
+  Lock,
+  Eye,
+  EyeOff,
+  Lightbulb,
+  ShieldCheck,
+  CheckCircle2,
+  Info,
+  Sun,
+  Moon,
+  Download,
+  Palette,
+  Image as ImageIcon,
+  Play,
+  ClipboardCopy,
+  Camera,
+  Film
+} from 'lucide-react';
+
+const INDUSTRY_CATEGORIES = [
+  { value: "food", label: "Culinary & Food (Kuliner Maknyus)" },
+  { value: "beverage", label: "Beverage & Drinks (Minuman Kekinian)" },
+  { value: "fashion", label: "Fashion & Apparel (Gaya & Busana)" },
+  { value: "beauty", label: "Beauty & Skincare (Kecantikan & Kulit)" },
+  { value: "healthcare", label: "Healthcare & Wellness (Kesehatan)" },
+  { value: "saas_tech", label: "SaaS & Software Technology" },
+  { value: "local_umkm", label: "Local UMKM & Handcrafts" },
+  { value: "mother_baby", label: "Mother & Baby Care (Ibu & Anak)" },
+  { value: "gadgets", label: "Gadgets & Accessories Electronics" },
+  { value: "education", label: "Education & E-learning (Pendidikan)" },
+  { value: "automotive", label: "Automotive & Accessories" },
+  { value: "travel", label: "Travel, Leisure & Hospitality" },
+  { value: "finance", label: "Finance, Wealth & Investment" },
+  { value: "real_estate", label: "Real Estate & Property Dev" },
+  { value: "pets", label: "Pets Supplies & Care" },
+  { value: "home_living", label: "Home, Living & Decor" },
+  { value: "sports", label: "Sports & Fitness Outdoors" },
+  { value: "gaming", label: "Gaming & Interactive Media" },
+  { value: "event_organizer", label: "Event Organizer & Wedding Services" },
+  { value: "agency_b2b", label: "Agency, Consulting & B2B Services" },
+  { value: "agriculture", label: "Agriculture, Farming & Livestock" },
+  { value: "logistics", label: "Logistics, Supply Chain & E-Commerce" }
+];
+
+const MARKETING_ANGLES = [
+  { value: "FOMO", label: "FOMO (Takut Ketinggalan Trend / Stok Menipis)" },
+  { value: "Aspirational", label: "Aspirational (Mengejar Standar Hidup Ideal)" },
+  { value: "Social Proof", label: "Social Proof (Rekomendasi Massal & Testimoni)" },
+  { value: "Authority", label: "Authority (Edukasi Ilmiah & Rekomendasi Ahli)" },
+  { value: "Scarcity", label: "Scarcity (Edisi Terbatas & Kenaikan Harga Segera)" },
+  { value: "Convenience", label: "Convenience (Efisiensi Waktu & Solusi Praktis)" },
+  { value: "Transformation", label: "Transformation (Sebelum vs Sesudah Menggunakan)" }
+];
+
+const VIRAL_HOOK_STYLES = [
+  { value: "Pattern Interrupt", label: "Pattern Interrupt (Menghentikan Jempol dalam 1 Detik)" },
+  { value: "Curiosity Gap", label: "Curiosity Gap (Memicu Pertanyaan Besar & Rasa Penasaran)" },
+  { value: "Bold Claim", label: "Bold Claim (Pernyataan Kontroversial / Klaim Berani)" },
+  { value: "Shock Visual", label: "Shock Visual (Mengarahkan Fokus Mata ke Konten Ekstrem)" },
+  { value: "Unexpected Result", label: "Unexpected Result (Plot Twist di Awal Naskah)" },
+  { value: "Emotional Trigger", label: "Emotional Trigger (Menyentuh Sisi Empati, Marah, atau Nostalgia)" }
+];
+
+const parseMarkdownToReact = (text: string, onCopy: (txt: string) => void, theme: 'dark' | 'light') => {
+  if (!text) return null;
+
+  const lines = text.split('\n');
+  const elements: React.ReactNode[] = [];
+  let currentTableHeaders: string[] = [];
+  let currentTableRows: string[][] = [];
+  let inTable = false;
+  let codeBlock: string[] = [];
+  let inCode = false;
+
+  const textStyle = theme === 'dark' ? 'text-slate-300' : 'text-slate-700';
+  const tableBg = theme === 'dark' ? 'bg-slate-900/60 text-slate-100' : 'bg-white text-slate-800 border-slate-200';
+  const tableHeaderBg = theme === 'dark' ? 'from-slate-900 to-indigo-950 text-cyan-300 border-cyan-500/30' : 'from-slate-100 to-slate-200 text-slate-800 border-slate-300';
+  const dividerStyle = theme === 'dark' ? 'divide-slate-800' : 'divide-slate-200';
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    if (line.startsWith('```')) {
+      if (inCode) {
+        const codeText = codeBlock.join('\n');
+        elements.push(
+          <div key={`code-${i}`} className={`relative my-4 p-4 border rounded-lg group ${theme === 'dark' ? 'bg-slate-950 border-purple-500/30' : 'bg-slate-50 border-purple-300'}`}>
+            <button 
+              onClick={() => onCopy(codeText)} 
+              className="absolute top-2 right-2 p-1.5 bg-slate-800 hover:bg-cyan-500/20 text-slate-400 hover:text-cyan-400 rounded transition duration-200"
+              title="Copy text"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
+            <pre className={`text-xs font-mono overflow-x-auto whitespace-pre-wrap ${theme === 'dark' ? 'text-purple-300' : 'text-purple-900'}`}>{codeText}</pre>
+          </div>
+        );
+        codeBlock = [];
+        inCode = false;
+      } else {
+        inCode = true;
+      }
+      continue;
+    }
+
+    if (inCode) {
+      codeBlock.push(lines[i]);
+      continue;
+    }
+
+    if (line.startsWith('|')) {
+      inTable = true;
+      const cells = line.split('|')
+        .map(cell => cell.trim())
+        .filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+
+      const isDivider = cells.every(cell => cell.startsWith('-') || (cell.startsWith(':') && cell.endsWith(':')));
+
+      if (isDivider) {
+        continue;
+      }
+
+      if (currentTableHeaders.length === 0) {
+        currentTableHeaders = cells;
+      } else {
+        currentTableRows.push(cells);
+      }
+      continue;
+    } else {
+      if (inTable && currentTableHeaders.length > 0) {
+        const tableKey = `table-${i}`;
+        elements.push(
+          <div key={tableKey} className={`overflow-x-auto my-6 border rounded-xl shadow-lg ${theme === 'dark' ? 'border-cyan-500/30 shadow-cyan-950/20' : 'border-slate-300 shadow-slate-200'}`}>
+            <table className={`min-w-full divide-y text-sm backdrop-blur-md ${tableBg} ${dividerStyle}`}>
+              <thead className={`bg-gradient-to-r font-semibold ${tableHeaderBg}`}>
+                <tr>
+                  {currentTableHeaders.map((hdr, hIdx) => (
+                    <th key={hIdx} className="px-4 py-3 text-left tracking-wider text-xs uppercase">
+                      {hdr}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${dividerStyle}`}>
+                {currentTableRows.map((row, rIdx) => (
+                  <tr key={rIdx} className={theme === 'dark' 
+                    ? (rIdx % 2 === 0 ? "bg-slate-900/40 hover:bg-slate-850/50" : "bg-slate-950/30 hover:bg-slate-850/50")
+                    : (rIdx % 2 === 0 ? "bg-white hover:bg-slate-50" : "bg-slate-50/50 hover:bg-slate-50")}>
+                    {row.map((cell, cIdx) => (
+                      <td key={cIdx} className="px-4 py-3 text-xs md:text-sm max-w-xs md:max-w-md break-words">
+                        {cell.replace(/\*\*(.*?)\*\*/g, '$1')}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+        currentTableHeaders = [];
+        currentTableRows = [];
+        inTable = false;
+      }
+    }
+
+    if (line.startsWith('###')) {
+      elements.push(
+        <h4 key={i} className={`text-md md:text-lg font-bold mt-6 mb-3 border-l-4 pl-3 flex items-center gap-2 ${theme === 'dark' ? 'text-cyan-400 border-cyan-500' : 'text-cyan-700 border-cyan-600'}`}>
+          <Sparkles className="w-4 h-4 shrink-0" />
+          {line.replace('###', '').trim()}
+        </h4>
+      );
+      continue;
+    }
+    if (line.startsWith('##') || line.startsWith('#')) {
+      elements.push(
+        <h3 key={i} className={`text-lg md:text-xl font-black mt-8 mb-4 border-b pb-2 ${theme === 'dark' ? 'text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 border-cyan-950' : 'text-slate-850 border-slate-200'}`}>
+          {line.replace(/^#+\s*/, '').trim()}
+        </h3>
+      );
+      continue;
+    }
+
+    if (line.startsWith('-') || line.startsWith('*')) {
+      const cleanText = line.replace(/^[-*]\s*/, '').trim();
+      elements.push(
+        <div key={i} className="flex items-start gap-2 my-1.5 text-sm pl-4">
+          <span className={`${theme === 'dark' ? 'text-cyan-500' : 'text-cyan-600'} font-extrabold mt-1`}>•</span>
+          <span className={textStyle}>{cleanText.replace(/\*\frac{.*?}{.*?}/g, '$1')}</span>
+        </div>
+      );
+      continue;
+    }
+
+    if (line === '') {
+      continue;
+    }
+
+    const inlineBoldParser = (textToParse: string) => {
+      const parts = textToParse.split(/\*\*(.*?)\*\*/g);
+      return parts.map((part, index) => {
+        if (index % 2 === 1) {
+          return <strong key={index} className={theme === 'dark' ? 'text-cyan-300 font-semibold' : 'text-cyan-700 font-semibold'}>{part}</strong>;
+        }
+        return part;
+      });
+    };
+
+    elements.push(
+      <p key={i} className={`text-sm md:text-base leading-relaxed my-2 ${textStyle}`}>
+        {inlineBoldParser(line)}
+      </p>
+    );
+  }
+
+  return <div className="space-y-2">{elements}</div>;
+};
+
+interface Scene {
+  sceneNum: string;
+  duration: string;
+  visual: string;
+  audio: string;
+  subtitle: string;
+  imagenPrompt: string;
+}
+
+interface ExporterProps {
+  scenes: Scene[];
+  productName: string;
+  theme: 'dark' | 'light';
+}
+
+const CarouselTypographyExporter: React.FC<ExporterProps> = ({ scenes, productName, theme }) => {
+  const [gradientStyle, setGradientStyle] = useState<number>(0);
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+
+  const gradients = [
+    { from: '#0b0f19', to: '#111827', text: '#22d3ee', accent: '#a855f7', name: 'Cyber Neon' },
+    { from: '#1e1b4b', to: '#311042', text: '#38bdf8', accent: '#f43f5e', name: 'Vaporwave' },
+    { from: '#064e3b', to: '#022c22', text: '#34d399', accent: '#f59e0b', name: 'Emerald Gold' },
+    { from: '#18181b', to: '#09090b', text: '#f4f4f5', accent: '#10b981', name: 'Minimal Dark' },
+    { from: '#f8fafc', to: '#e2e8f0', text: '#0f172a', accent: '#4f46e5', name: 'Corporate Clean' },
+    { from: '#fff1f2', to: '#ffe4e6', text: '#9f1239', accent: '#e11d48', name: 'Rose Petal' },
+  ];
+
+  const currentGradient = gradients[gradientStyle];
+
+  const wrapText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) => {
+    const words = text.split(' ');
+    let line = '';
+    let currentY = y;
+
+    for (let n = 0; n < words.length; n++) {
+      let testLine = line + words[n] + ' ';
+      let metrics = ctx.measureText(testLine);
+      let testWidth = metrics.width;
+      if (testWidth > maxWidth && n > 0) {
+        ctx.fillText(line, x, currentY);
+        line = words[n] + ' ';
+        currentY += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, x, currentY);
+  };
+
+  const drawStyledBox = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, stroke: string) => {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 20);
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  const renderCanvas = (index: number) => {
+    const canvas = canvasRefs.current[index];
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const scene = scenes[index];
+    if (!scene) return;
+    const size = 1080;
+    canvas.width = size;
+    canvas.height = size;
+
+    // 1. Draw Background Gradient
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, currentGradient.from);
+    grad.addColorStop(1, currentGradient.to);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // 2. Decorative elements
+    ctx.fillStyle = currentGradient.text + '04';
+    for (let x = 40; x < size; x += 40) {
+      for (let y = 40; y < size; y += 40) {
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.strokeStyle = currentGradient.accent + '20';
+    ctx.lineWidth = 16;
+    ctx.strokeRect(30, 30, size - 60, size - 60);
+
+    // 3. Dynamic Scene Indicator (Header)
+    ctx.fillStyle = currentGradient.accent;
+    ctx.font = 'black 140px sans-serif';
+    ctx.fillText(`0${scene.sceneNum}`, 80, 200);
+
+    ctx.fillStyle = currentGradient.text + '90';
+    ctx.font = 'bold 30px monospace';
+    ctx.fillText(`SCENE 0${scene.sceneNum} / 05`, 80, 260);
+
+    ctx.fillStyle = currentGradient.accent;
+    ctx.font = '800 24px monospace';
+    ctx.fillText(`EST. DURATION: ${scene.duration}`, 80, 300);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = currentGradient.text + '60';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText(productName.toUpperCase(), size - 80, 110);
+    
+    ctx.font = '600 20px monospace';
+    ctx.fillText("VEO 3 PRO STUDIO", size - 80, 150);
+    ctx.textAlign = 'left';
+
+    // 4. Center Content Box (Visual Direction)
+    drawStyledBox(ctx, 80, 350, size - 160, 260, currentGradient.accent + '05', currentGradient.text + '25');
+    ctx.fillStyle = currentGradient.accent;
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText("VISUAL DIRECTION & SHOT BLUEPRINT", 110, 400);
+
+    ctx.fillStyle = currentGradient.text;
+    ctx.font = '300 28px sans-serif';
+    wrapText(ctx, scene.visual, 110, 460, size - 220, 40);
+
+    // 5. Audio / Voiceover Box
+    drawStyledBox(ctx, 80, 640, size - 160, 220, currentGradient.text + '05', currentGradient.accent + '25');
+    ctx.fillStyle = currentGradient.text;
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText("AUDIO & VOICE-OVER DIALOGUE", 110, 690);
+
+    ctx.fillStyle = currentGradient.text + 'ee';
+    ctx.font = 'italic 28px sans-serif';
+    wrapText(ctx, `"${scene.audio}"`, 110, 745, size - 220, 38);
+
+    // 6. Footer Subtitle
+    ctx.fillStyle = currentGradient.accent;
+    ctx.fillRect(80, 895, 12, 105);
+
+    ctx.fillStyle = currentGradient.text + '90';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText("ON-SCREEN SUBTITLE TEXT", 110, 925);
+
+    ctx.fillStyle = currentGradient.text;
+    ctx.font = '900 38px sans-serif';
+    wrapText(ctx, scene.subtitle, 110, 975, size - 200, 45);
+  };
+
+  useEffect(() => {
+    scenes.forEach((_, index) => {
+      renderCanvas(index);
+    });
+  }, [scenes, currentGradient, productName]);
+
+  const handleDownload = (index: number) => {
+    const canvas = canvasRefs.current[index];
+    if (!canvas) return;
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `VEO3_Slide_${productName.replace(/\s+/g, '_')}_Scene_${index + 1}.png`;
+    a.click();
+  };
+
+  return (
+    <div className={`mt-8 p-6 rounded-2xl border ${theme === 'dark' ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'} space-y-6`}>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className={`p-2 rounded-xl ${theme === 'dark' ? 'bg-purple-950 text-purple-400' : 'bg-purple-100 text-purple-700'}`}>
+            <Palette className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className={`text-base font-black uppercase tracking-wider ${theme === 'dark' ? 'text-slate-100' : 'text-slate-850'}`}>
+              Typography Slide Exporter (1080x1080px)
+            </h4>
+            <p className="text-xs text-slate-400">Unduh Instan 5 adegan dalam bentuk slide visual berkualitas tinggi untuk Instagram Carousel Anda!</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {gradients.map((g, idx) => (
+            <button
+              key={idx}
+              onClick={() => setGradientStyle(idx)}
+              className={`text-[10px] font-mono px-3 py-1.5 rounded-lg border transition ${
+                gradientStyle === idx
+                  ? 'bg-purple-600 text-white border-purple-400 font-bold scale-105 shadow-md shadow-purple-900/30'
+                  : 'bg-slate-950/80 text-slate-400 border-slate-800 hover:text-slate-200'
+              }`}
+            >
+              {g.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 overflow-x-auto pb-4">
+        {scenes.map((scene, idx) => (
+          <div key={idx} className={`flex flex-col rounded-xl p-3 border transition ${theme === 'dark' ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'}`}>
+            <div className="flex justify-between items-center mb-2">
+              <span className={`text-[10px] font-black uppercase ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700'}`}>Slide {scene.sceneNum}</span>
+              <button
+                onClick={() => handleDownload(idx)}
+                className={`p-1.5 rounded-lg border transition flex items-center gap-1 text-[10px] font-bold ${
+                  theme === 'dark'
+                    ? 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-cyan-400'
+                    : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200 hover:text-cyan-700'
+                }`}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Unduh PNG
+              </button>
+            </div>
+
+            <div className="relative border border-slate-800/20 rounded-lg overflow-hidden aspect-square bg-slate-950">
+              <canvas
+                ref={el => { canvasRefs.current[idx] = el; }}
+                className="w-full h-full object-cover pointer-events-none"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+interface StoryboardProps {
+  rawText: string;
+  productName: string;
+  theme: 'dark' | 'light';
+}
+
+const FiveSceneStoryboard: React.FC<StoryboardProps> = ({ rawText, productName, theme }) => {
+  const [scenes, setScenes] = useState<Scene[]>([]);
+  const [isCopied, setIsCopied] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let parsedScenes: Scene[] = [];
+    const lines = rawText.split('\n');
+    const tableLines = lines.filter(line => line.trim().startsWith('|'));
+    
+    if (tableLines.length >= 3) {
+      const contentRows = tableLines.slice(2).map(line => {
+        return line.split('|').map(cell => cell.trim()).filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
+      }).filter(row => row.length >= 4);
+
+      if (contentRows.length > 0) {
+        contentRows.forEach((row) => {
+          const sceneCell = row[0] || "";
+          const visualCell = row[1] || "";
+          const audioCell = row[2] || "";
+          const subtitleCell = row[3] || "";
+          const imagenPromptCell = row[4] || "";
+
+          const numMatch = sceneCell.match(/([1-5])/);
+          const num = numMatch ? numMatch[1] : "1";
+
+          const durMatch = sceneCell.match(/(\d+s)/i);
+          const duration = durMatch ? durMatch[1] : (num === "1" ? "3s" : "5s");
+
+          let promptValue = imagenPromptCell.replace(/[\[\]]/g, '').trim();
+          if (!promptValue) {
+            promptValue = `A premium cinematic product shot of ${productName}, commercial studio catalog lighting, crisp details, highly realistic.`;
+          }
+
+          parsedScenes.push({
+            sceneNum: num,
+            duration,
+            visual: visualCell,
+            audio: audioCell,
+            subtitle: subtitleCell,
+            imagenPrompt: promptValue
+          });
+        });
+        parsedScenes.sort((a, b) => parseInt(a.sceneNum, 10) - parseInt(b.sceneNum, 10));
+      }
+    }
+
+    if (parsedScenes.length === 0) {
+      const matches = rawText.match(/(?:scene|adegan|bagian)\s*([1-5])[\s\S]*?(?=(?:scene|adegan|bagian)\s*[1-5]|$)/gi);
+
+      if (matches && matches.length >= 3) {
+        matches.forEach((block) => {
+          const numMatch = block.match(/(?:scene|adegan|bagian)\s*([1-5])/i);
+          const num = numMatch ? numMatch[1] : "1";
+          
+          const blockLines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+          let visual = "Visual direction is being computed...";
+          let audio = "Dialogue is being computed...";
+          let subtitle = "On Screen text is being analyzed...";
+          let duration = num === "1" ? "3s" : "5s";
+          let imagenPrompt = "";
+
+          blockLines.forEach(line => {
+            if (line.toLowerCase().includes('visual') || line.toLowerCase().includes('camera')) {
+              visual = line.replace(/^(visual|camera|kamera)\s*[:|-]\s*/i, '');
+            } else if (line.toLowerCase().includes('audio') || line.toLowerCase().includes('voice') || line.toLowerCase().includes('suara')) {
+              audio = line.replace(/^(audio|voice|voiceover|vo|suara)\s*[:|-]\s*/i, '');
+            } else if (line.toLowerCase().includes('text') || line.toLowerCase().includes('subtitle') || line.toLowerCase().includes('screen')) {
+              subtitle = line.replace(/^(text|subtitle|on-screen text|screen)\s*[:|-]\s*/i, '');
+            } else if (line.toLowerCase().includes('prompt')) {
+              imagenPrompt = line.replace(/^(imagen prompt|prompt visual AI|prompt AI|prompt)\s*[:|-]\s*/i, '');
+            }
+          });
+
+          imagenPrompt = imagenPrompt.replace(/[\[\]]/g, '').trim();
+          if (!imagenPrompt) {
+            imagenPrompt = `Commercial photography of ${productName}, cinematic high-detail texture close-up.`;
+          }
+
+          parsedScenes.push({
+            sceneNum: num,
+            duration,
+            visual,
+            audio,
+            subtitle,
+            imagenPrompt
+          });
+        });
+      }
+    }
+
+    if (parsedScenes.length === 0) {
+      for (let i = 1; i <= 5; i++) {
+        parsedScenes.push({
+          sceneNum: i.toString(),
+          duration: i === 1 ? "3s" : "5s",
+          visual: "Kamera mengarah dekat (Close-Up) menampilkan produk unggulan dengan dinamika pencahayaan studio.",
+          audio: "Suara dialog pembuka yang sangat memikat untuk menghentikan gulir layar konsumen.",
+          subtitle: "Dapatkan Produk Terbaik Anda Sekarang Juga!",
+          imagenPrompt: `Professional catalog shot of ${productName}, commercial product staging, warm aesthetic studio depth of field.`
+        });
+      }
+    }
+
+    setScenes(parsedScenes.slice(0, 5));
+  }, [rawText, productName]);
+
+  const copyText = (txt: string, id: string) => {
+    navigator.clipboard.writeText(txt);
+    setIsCopied(prev => ({ ...prev, [id]: true }));
+    setTimeout(() => {
+      setIsCopied(prev => ({ ...prev, [id]: false }));
+    }, 2000);
+  };
+
+  const drawCameraBlueprintSVG = (sceneNum: number) => {
+    switch (sceneNum) {
+      case 1:
+        return (
+          <svg className="w-16 h-16 text-cyan-500 mx-auto opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" strokeWidth="1.5" />
+            <circle cx="12" cy="12" r="8" strokeWidth="1.5" strokeDasharray="3 3" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+        );
+      case 2:
+        return (
+          <svg className="w-16 h-16 text-amber-500 mx-auto opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <rect x="2" y="2" width="20" height="20" rx="4" strokeWidth="1.5" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 8v8M8 12h8" />
+          </svg>
+        );
+      case 3:
+        return (
+          <svg className="w-16 h-16 text-purple-500 mx-auto opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M15 10l5-3v10l-5-3v-4zM3 8a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
+          </svg>
+        );
+      case 4:
+        return (
+          <svg className="w-16 h-16 text-rose-500 mx-auto opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        );
+      default:
+        return (
+          <svg className="w-16 h-16 text-emerald-500 mx-auto opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" strokeWidth="1.5" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12l2 2 4-4" />
+          </svg>
+        );
+    }
+  };
+
+  const sceneStyles = [
+    { label: "Scene 1: THE HOOK", color: "border-rose-500/20 text-rose-400 bg-rose-950/10" },
+    { label: "Scene 2: BUILD UP", color: "border-amber-500/20 text-amber-400 bg-amber-950/10" },
+    { label: "Scene 3: SOLUTION", color: "border-cyan-500/20 text-cyan-400 bg-cyan-950/10" },
+    { label: "Scene 4: SOCIAL PROOF", color: "border-purple-500/20 text-purple-400 bg-purple-950/10" },
+    { label: "Scene 5: CALL TO ACTION", color: "border-emerald-500/20 text-emerald-400 bg-emerald-950/10" },
+  ];
+
+  const lightSceneStyles = [
+    { label: "Scene 1: THE HOOK", color: "border-rose-200 text-rose-800 bg-rose-50" },
+    { label: "Scene 2: BUILD UP", color: "border-amber-200 text-amber-800 bg-amber-50" },
+    { label: "Scene 3: SOLUTION", color: "border-cyan-200 text-cyan-800 bg-cyan-50" },
+    { label: "Scene 4: SOCIAL PROOF", color: "border-purple-200 text-purple-800 bg-purple-50" },
+    { label: "Scene 5: CALL TO ACTION", color: "border-emerald-200 text-emerald-800 bg-emerald-50" },
+  ];
+
+  return (
+    <div className="space-y-6 my-8 animate-fadeIn">
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-950/20 via-indigo-950/10 to-purple-950/20 border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h4 className={`text-base font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-100' : 'text-slate-850'}`}>
+            🎬 Five Scene Storyboard & Motion Prompts
+          </h4>
+          <p className="text-xs text-slate-400">Arsitektur visual & panduan motion kamera lengkap tanpa loading lambat.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        {scenes.map((scene, idx) => {
+          const cfg = theme === 'dark' ? sceneStyles[idx] : lightSceneStyles[idx];
+          const sceneInt = parseInt(scene.sceneNum, 10);
+          
+          return (
+            <div key={idx} className={`flex flex-col border rounded-xl p-4 transition-all duration-300 hover:scale-[1.01] ${cfg.color}`}>
+              <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-200/15">
+                <span className="text-xs font-black tracking-wider uppercase">{cfg.label}</span>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono ${theme === 'dark' ? 'bg-slate-900 border-slate-750 text-slate-300' : 'bg-slate-100 border-slate-300 text-slate-600'}`}>
+                  {scene.duration}
+                </span>
+              </div>
+
+              <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-slate-950/80 border border-slate-800/40 flex flex-col items-center justify-center mb-4 p-3 text-center">
+                {drawCameraBlueprintSVG(sceneInt)}
+                <span className="text-[10px] text-cyan-400 font-mono mt-2 uppercase tracking-widest font-black">
+                  {sceneInt === 1 && "Close Up (CU)"}
+                  {sceneInt === 2 && "Medium Shot (MS)"}
+                  {sceneInt === 3 && "Extreme Close Up"}
+                  {sceneInt === 4 && "Pan / Tilt Motion"}
+                  {sceneInt === 5 && "Establish Framing"}
+                </span>
+                <span className="text-[9px] text-slate-500 mt-1">Shot Blueprint</span>
+              </div>
+
+              <div className="space-y-3 flex-grow text-xs">
+                <div className={`p-2 rounded border ${theme === 'dark' ? 'bg-slate-950/60 border-slate-800/40' : 'bg-white border-slate-200'}`}>
+                  <span className={`text-[10px] font-bold uppercase block mb-1 ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700'}`}>Visual Staging:</span>
+                  <p className={`line-clamp-3 leading-relaxed ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{scene.visual}</p>
+                </div>
+
+                <div className={`p-2 rounded border ${theme === 'dark' ? 'bg-slate-950/60 border-slate-800/40' : 'bg-white border-slate-200'}`}>
+                  <span className={`text-[10px] font-bold uppercase block mb-1 ${theme === 'dark' ? 'text-amber-400' : 'text-amber-700'}`}>Audio Dialogue:</span>
+                  <p className={`line-clamp-3 leading-relaxed ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>{scene.audio}</p>
+                </div>
+
+                <div className={`p-2 rounded border ${theme === 'dark' ? 'bg-slate-950/60 border-slate-800/40' : 'bg-white border-slate-200'}`}>
+                  <span className={`text-[10px] font-bold uppercase block mb-1 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-750'}`}>On Screen Text:</span>
+                  <p className={`line-clamp-1 font-mono font-black ${theme === 'dark' ? 'text-purple-300' : 'text-purple-900'}`}>{scene.subtitle}</p>
+                </div>
+
+                <div className={`p-2.5 rounded border ${theme === 'dark' ? 'bg-slate-950 border-cyan-900/30' : 'bg-cyan-50/50 border-cyan-200'}`}>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className={`text-[9px] font-mono font-black ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700'}`}>AI IMAGE GENERATION PROMPT:</span>
+                    <button 
+                      onClick={() => copyText(scene.imagenPrompt, `img-${idx}`)}
+                      className="text-slate-500 hover:text-cyan-400 transition"
+                      title="Salin Prompt Gambar AI"
+                    >
+                      {isCopied[`img-${idx}`] ? <Check className="w-3 h-3 text-emerald-500" /> : <ClipboardCopy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                  <p className={`text-[10px] font-mono leading-tight line-clamp-2 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {scene.imagenPrompt}
+                  </p>
+                </div>
+
+                <div className={`p-2.5 rounded border ${theme === 'dark' ? 'bg-indigo-950/30 border-indigo-900/40' : 'bg-purple-50/50 border-purple-200'}`}>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className={`text-[9px] font-mono font-black ${theme === 'dark' ? 'text-purple-400' : 'text-purple-700'}`}>AI VIDEO MOTION PROMPT:</span>
+                    <button 
+                      onClick={() => copyText(`Motion camera style: ${scene.visual}. Cinematic product video, hyper realistic detail, slow motion.`, `vid-${idx}`)}
+                      className="text-slate-500 hover:text-purple-400 transition"
+                      title="Salin Prompt Video AI"
+                    >
+                      {isCopied[`vid-${idx}`] ? <Check className="w-3 h-3 text-emerald-500" /> : <ClipboardCopy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                  <p className={`text-[10px] font-mono leading-tight line-clamp-2 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {`Motion camera style: ${scene.visual}. Cinematic product video.`}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <CarouselTypographyExporter scenes={scenes} productName={productName} theme={theme} />
+    </div>
+  );
+};
+
+export default function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('veo_studio_theme') as 'dark' | 'light') || 'dark';
+  });
+
+  const [apiKey, setApiKey] = useState<string>(() => {
+    return localStorage.getItem('veo_studio_apikey') || '';
+  });
+  const [showApiKey, setShowApiKey] = useState<boolean>(false);
+
+  const [formData, setFormData] = useState({
+    name: 'Basreng Kaffir Jeruk Purut',
+    desc: 'Camilan bakso goreng super renyah beraroma irisan daun jeruk purut segar dengan limpahan cabai asli dan gurih umami tinggi.',
+    characteristics: 'Renyah empuk tidak keras, potongan presisi, wangi jeruk melimpah, rasa pedas berlevel tahan 6 bulan.',
+    price: '20000',
+    capital: '3000000',
+    targetOmzet: '45000000',
+    location: 'Bandung, Jawa Barat',
+    initialMarket: 'Pecinta jajanan pedas instan usia remaja hingga dewasa (15-35 tahun) di media sosial Indonesia.',
+    industryCategory: 'food',
+    marketingAngle: 'FOMO',
+    viralHookStyle: 'Pattern Interrupt'
+  });
+
+  const [ugcAutonomous, setUgcAutonomous] = useState({
+    useAutonomous: false,
+    name: '',
+    desc: ''
+  });
+
+  const [activeTab, setActiveTab] = useState<'planner' | 'calendar' | 'caption' | 'generator'>('planner');
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [loadingMsg, setLoadingMsg] = useState<string>('');
+  
+  const [outputs, setOutputs] = useState<{
+    planner: string;
+    calendar: string;
+    caption: string;
+    generator: string;
+  }>({
+    planner: '',
+    calendar: '',
+    caption: '',
+    generator: ''
+  });
+
+  const [productImage, setProductImage] = useState<string | null>(null);
+  const [modelImage, setModelImage] = useState<string | null>(null);
+  const [isCopied, setIsCopied] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    localStorage.setItem('veo_studio_theme', theme);
+  }, [theme]);
+
+  const handleSaveApiKey = (key: string) => {
+    setApiKey(key);
+    localStorage.setItem('veo_studio_apikey', key);
+  };
+
+  const handleRemoveImage = (type: 'product' | 'model') => {
+    if (type === 'product') setProductImage(null);
+    if (type === 'model') setModelImage(null);
+  };
+
+  const copyToClipboard = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setIsCopied(prev => ({ ...prev, [id]: true }));
+    setTimeout(() => {
+      setIsCopied(prev => ({ ...prev, [id]: false }));
+    }, 2000);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'product' | 'model') => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (type === 'product') {
+          setProductImage(reader.result as string);
+        } else {
+          setModelImage(reader.result as string);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const loadingMessages: Record<string, string[]> = {
+    planner: [
+      "Konsultan Bisnis sedang merumuskan 10 nama brand komersial...",
+      "SaaS Hacker sedang menganalisis Buyer Persona Indonesia...",
+      "Investor Elite sedang mengkritik target modal rasional...",
+      "Startup Planner sedang merumuskan roadmap eksekusi 12 Bulan..."
+    ],
+    calendar: [
+      "Social Media Engineer sedang menyusun Kalender Konten Viral...",
+      "Copywriter Viral sedang menyusun skrip Five Scene Framework...",
+      "Digital Marketing Planner menetapkan KPI mingguan terbaik..."
+    ],
+    caption: [
+      "NLP Copywriter sedang meracik formula caption TikTok & Reels...",
+      "Pemicu psikologis kelangkaan (Scarcity) sedang disematkan...",
+      "Hashtag generator merumuskan kata kunci konversi tinggi..."
+    ],
+    generator: [
+      "Menganalisis foto produk & model melalui Gemini Vision System...",
+      "Creative Director menyusun skrip video berdurasi 30-60 detik...",
+      "Sutradara menyusun panduan staging & Imagen Prompts spesifik..."
+    ]
+  };
+
+  const executeGeminiCall = async () => {
+    if (!apiKey) return;
+
+    setIsLoading(true);
+    let messageIndex = 0;
+    const tabMessages = loadingMessages[activeTab] || ["Sedang menganalisis basis data terpadu..."];
+    setLoadingMsg(tabMessages[0]);
+
+    const msgInterval = setInterval(() => {
+      messageIndex = (messageIndex + 1) % tabMessages.length;
+      setLoadingMsg(tabMessages[messageIndex]);
+    }, 3000);
+
+    try {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      
+      let systemPrompt = "";
+      
+      const selectedCategoryLabel = INDUSTRY_CATEGORIES.find(c => c.value === formData.industryCategory)?.label || formData.industryCategory;
+      const selectedAngleLabel = MARKETING_ANGLES.find(a => a.value === formData.marketingAngle)?.label || formData.marketingAngle;
+      const selectedHookLabel = VIRAL_HOOK_STYLES.find(h => h.value === formData.viralHookStyle)?.label || formData.viralHookStyle;
+
+      const effectiveName = (activeTab === 'generator' && ugcAutonomous.useAutonomous && ugcAutonomous.name) 
+        ? ugcAutonomous.name 
+        : formData.name;
+      const effectiveDesc = (activeTab === 'generator' && ugcAutonomous.useAutonomous && ugcAutonomous.desc) 
+        ? ugcAutonomous.desc 
+        : formData.desc;
+
+      const productContextStr = `
+PROFIL DATA PRODUK & BISNIS USER:
+- Nama Produk/Bisnis: ${effectiveName}
+- Deskripsi Singkat: ${effectiveDesc}
+- Keunggulan / Karakteristik Fisik: ${formData.characteristics}
+- Harga Jual Satuan: Rp ${formData.price}
+- Modal Awal Terbuka: Rp ${formData.capital}
+- Target Omzet Bulanan: Rp ${formData.targetOmzet}
+- Lokasi Operasional: ${formData.location}
+- Pasar Awal yang Dituju: ${formData.initialMarket}
+- Kategori Makro Industri Pilihan: ${selectedCategoryLabel}
+- Strategi Marketing Angle Dominan: ${selectedAngleLabel}
+- Gaya Viral Hook Pertama: ${selectedHookLabel}
+`;
+
+      if (activeTab === 'planner') {
+        systemPrompt = `
+Bertindaklah sebagai tim konsultan bisnis, periklanan, dan pertumbuhan elite (Business Strategist, Startup Advisor, Brand Consultant, Digital Marketing Expert, Content Strategist, Growth Hacker, Copywriter Viral, Sales Funnel Specialist, Product Launch Expert, Investor Mindset Coach). 
+Bedah data produk yang dikirimkan user secara brutal, objektif, menggunakan pola pikir investor nyata, bukan motivator. Jika target omzet tidak realistis dengan modal awal atau harga jual, kritik dengan keras di bagian output. Anda WAJIB mematuhi aturan output: hasilkan data dalam format tabel Markdown secara masif untuk bagian-bagian berikut:
+
+- BAGIAN 1: ANALISIS BISNIS & DETEKSI INDUSTRI (Auto Category Detection berdasarkan 22 makro & 80 subkategori, penentuan Industry Trope dominan, Tabel Analisis Faktor, dan Tabel SWOT lengkap dengan Matriks Skor 1-10).
+- BAGIAN 2: BRANDING METRIC & POSITIONING (Tabel minimal 10 nama brand komersial beserta alasannya, penentuan nama terbaik, handle sosmed, Slogan, Story Brand emosional, Positioning, USP).
+- BAGIAN 3: ARSITEKTUR DESAIN & PROMPT GENERATOR AI (Tabel Elemen Visual: konsep, bentuk, warna, font. Diikuti Prompt AI bahasa Inggris siap pakai untuk PROMPT LOGO AI, PROMPT BANNER AI, PROMPT FOTO PROFIL AI).
+- BAGIAN 4: DEEP BUYER PERSONA DATABASES (Tabel komparatif minimal 5 Buyer Persona mendetail di Indonesia mencakup: Nama, Umur, Profesi, Penghasilan, Masalah Utama, Ketakutan, Tujuan, Alasan Beli, Trigger, Platform Favorit).
+- BAGIAN 5: ESTIMASI TARGET FINANSIAL & LEADS BREAKDOWN (Tabel perhitungan matematis omzet tahunan, bulanan, mingguan, harian, jumlah transaksi harian, leads masuk, closing, dan Conversion Rate minimum agar tidak rugi).
+- BAGIAN 6: ROADMAP INTERAKTIF 12 BULAN (Tabel komprehensif 5 Fase: Validasi, Audiens, Monetisasi, Scale Up, Dominasi dengan kolom Target, KPI, Aktivitas Harian, Risiko, Solusi).
+- BAGIAN 7: KRITIK KERAS & REALITA PAHIT (Tabel kesalahan fatal, kebiasaan buruk yang harus stop, penyebab gagal, realita pahit pasar Indonesia, dan aktivitas wajib harian non-negosiasi).
+
+Wajib tambahkan format di bagian paling akhir laporan:
+FORMAT PENUTUP: KESIMPULAN INVESTOR berupa ringkasan objektif maksimal 1 halaman yang merangkum:
+1. Penilaian realistis apakah target omzet masuk akal dengan modal awal dan harga jual saat ini.
+2. Bagian bisnis yang paling rentan/lemah dan harus dijaga ketat.
+3. Peluang terbesar & Ancaman terbesar di pasar Indonesia saat ini.
+4. Tiga aktivitas dengan ROI (Return on Investment) tertinggi.
+5. Rencana Aksi Kerja Nyata 7 hari pertama yang diurutkan berdasarkan dampak terbesar terhadap masuknya profit tunai (cash in).
+`;
+      } else if (activeTab === 'calendar') {
+        systemPrompt = `
+Bertindaklah sebagai Social Media Strategist & Content Optimizer tingkat dunia. Hasilkan BAGIAN 9: KALENDER KONTEN VIRAL MINGGU PERTAMA (14 KONTEN UTUH & SIAP PAKAI). 
+Buat tabel Markdown lengkap berisi minimal 14 konten (2 konten per hari, Senin s.d Minggu) dengan kolom terstruktur wajib: [Hari] | [Platform (TikTok/Reels/Shorts/FB Pro)] | [Ide Konten & Kategori Funnel] | [Marketing Angle] | [Jenis Hook] | [Script Singkat (Wajib menggunakan Five Scene Framework: Hook -> Build Up -> Development -> Peak -> Resolution dengan arahan visual pergerakan kamera logis standar Veo 3.1)] | [Caption Copywriting Tingkat Dewa Siap Pakai] | [CTA Spesifik] | [Hashtag Strategis].
+
+Catatan Kritis: Tulis isi Caption secara lengkap, persuasif, emosional, memicu konversi, dan langsung siap pakai untuk jualan di pasar Indonesia, bukan sekadar placeholder! Tambahkan Tabel Target KPI Minggu Pertama dan daftar 10 Hook Viral Tambahan siap pakai.
+`;
+      } else if (activeTab === 'caption') {
+        systemPrompt = `
+Bertindaklah sebagai Master Copywriter dan Ahli NLP Marketing Indonesia. Hasilkan variasi caption copywriting tingkat dewa siap pakai yang disesuaikan untuk platform TikTok, Instagram Reels, Facebook Pro, dan YouTube Shorts berdasarkan data produk, kategori industri, marketing angle, dan hook style yang dipilih user. 
+Struktur output wajib menyertakan: Baris pertama hook tebal (Pattern Interrupt/Curiosity Gap), bodi penawaran berbasis emosional/kelangkaan (Scarcity), CTA tajam langsung transfer/klik link, dan klaster hashtag strategis. Gunakan bahasa kasual, persuasif, dan sangat relatable dengan target pasar Indonesia. Sajikan perbandingan antar platform dalam format tabel atau blok komponen yang rapi dan mudah dicopy.
+`;
+      } else if (activeTab === 'generator') {
+        systemPrompt = `
+Bertindaklah sebagai Creative Director & Scriptwriter UGC Premium. Hasilkan skrip video komersial terstruktur untuk iklan berdurasi 30-60 detik berdasarkan data produk, foto produk yang dikirimkan, dan foto model (jika ada).
+Naskah video ini wajib memanfaatkan foto produk yang diunggah secara akurat jika tersedia.
+Skrip wajib ditulis ke dalam format tabel Five Scene Framework (Scene 1 s.d 5: Hook, Build Up, Development, Peak, Resolution). 
+Kolom tabel harus memisahkan secara ketat dan persis: 
+| Scene & Durasi | Visual & Camera Direction | Audio & Voiceover | On-Screen Text / Subtitle | Imagen Prompt |
+
+PENTING UNTUK PROMPT VISUAL AI (Imagen Prompt): Buat deskripsi visual bahasa Inggris yang kaya dan sangat sinematik yang menunjukkan detail produk seperti yang tertera pada deskripsi produk (contoh: "crispy rissoles", "melting cheese") dan model (jika ada) memegang atau berinteraksi dengan produk. Contoh untuk hook: "A detailed commercial close-up photo of ${effectiveName} split open with hands, displaying its delicious content, cinematic studio lighting."
+Tambahkan panduan eksekusi properti syuting di akhir output.
+`;
+      }
+
+      const textPart = { text: `${systemPrompt}\n\nBerikut adalah konteks bisnis yang harus diolah:\n${productContextStr}` };
+      const parts: any[] = [textPart];
+
+      if (activeTab === 'generator' && productImage) {
+        const base64Data = productImage.split(',')[1];
+        const mimeType = productImage.split(';')[0].split(':')[1];
+        parts.push({
+          inlineData: {
+            mimeType: mimeType,
+            data: base64Data
+          }
+        });
+      }
+
+      if (activeTab === 'generator' && modelImage) {
+        const base64Data = modelImage.split(',')[1];
+        const mimeType = modelImage.split(';')[0].split(':')[1];
+        parts.push({
+          inlineData: {
+            mimeType: mimeType,
+            data: base64Data
+          }
+        });
+      }
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{ parts: parts }]
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Koneksi API gagal. Status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, AI tidak mengembalikan output yang valid. Silakan coba kembali.";
+      
+      setOutputs(prev => ({
+        ...prev,
+        [activeTab]: generatedText
+      }));
+
+    } catch (err: any) {
+      console.error(err);
+      setOutputs(prev => ({
+        ...prev,
+        [activeTab]: `⚠️ Terjadi kesalahan saat memproses data:\n${err.message || err}\n\nPastikan API Key Anda aktif, saldo kuota mencukupi, dan Anda terhubung dengan internet.`
+      }));
+    } finally {
+      clearInterval(msgInterval);
+      setIsLoading(false);
+    }
+  };
+
+  const calculateSanityScore = () => {
+    const p = parseFloat(formData.price) || 0;
+    const cap = parseFloat(formData.capital) || 0;
+    const target = parseFloat(formData.targetOmzet) || 0;
+
+    if (p <= 0 || target <= 0) return { score: 0, text: "Data Tidak Valid", color: "text-slate-400", neededQty: 0, neededTraffic: 0 };
+
+    const neededQty = Math.ceil(target / p);
+    const conversionRate = 0.025; 
+    const neededTraffic = Math.ceil(neededQty / conversionRate);
+
+    const ratio = cap / target;
+    let score = 100;
+    let text = "Sangat Realistis";
+    let color = theme === 'dark' ? "text-emerald-400" : "text-emerald-600";
+
+    if (ratio < 0.05) {
+      score = 40;
+      text = "Risiko Tinggi (Modal Terlalu Minim untuk Target Omzet Setinggi Ini)";
+      color = theme === 'dark' ? "text-rose-400 border-rose-500/30" : "text-rose-600 border-rose-300";
+    } else if (ratio < 0.15) {
+      score = 75;
+      text = "Cukup Menantang (Perlu Efisiensi Organik Tinggi)";
+      color = theme === 'dark' ? "text-amber-400 border-amber-500/30" : "text-amber-600 border-amber-300";
+    } else {
+      score = 95;
+      text = "Sangat Sehat (Modal Cukup untuk Menggerakkan Roda Bisnis)";
+      color = theme === 'dark' ? "text-cyan-400 border-cyan-500/30" : "text-cyan-600 border-cyan-300";
+    }
+
+    return {
+      score,
+      text,
+      color,
+      neededQty,
+      neededTraffic
+    };
+  };
+
+  const sanityInfo = calculateSanityScore();
+
+  const bodyBg = theme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
+  const headerBg = theme === 'dark' ? 'border-cyan-500/20 bg-slate-900/85' : 'border-slate-200 bg-white/95 shadow-sm';
+  const sidebarCardBg = theme === 'dark' ? 'from-indigo-950/40 to-slate-900/80 border-cyan-500/20' : 'from-white to-slate-50 border-slate-200 shadow-sm';
+  const formCardBg = theme === 'dark' ? 'from-slate-900 to-slate-950 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const labelColor = theme === 'dark' ? 'text-slate-400' : 'text-slate-600';
+  const inputBg = theme === 'dark' ? 'bg-slate-950 border-slate-800 focus:border-cyan-500 text-slate-200' : 'bg-white border-slate-300 focus:border-cyan-600 text-slate-800';
+  const buttonActiveTab = theme === 'dark' ? 'bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 border-cyan-500/40 text-cyan-300' : 'bg-cyan-50 border-cyan-300 text-cyan-700';
+  const buttonInactiveTab = theme === 'dark' ? 'text-slate-400 hover:bg-slate-850 hover:text-slate-200' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+
+  return (
+    <div className={`min-h-screen flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200 transition-colors duration-300 ${bodyBg}`}>
+      
+      {/* HEADER BAR */}
+      <header className={`border-b sticky top-0 z-40 px-4 py-3 md:py-4 transition-all duration-300 ${headerBg} backdrop-blur-md`}>
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500 to-purple-500 rounded-lg blur opacity-75 animate-pulse"></div>
+              <div className={`relative p-2 rounded-lg border ${theme === 'dark' ? 'bg-slate-950 border-cyan-400/50' : 'bg-white border-cyan-300'}`}>
+                <Flame className="w-6 h-6 text-cyan-500" />
+              </div>
+            </div>
+            <div>
+              <h1 className={`text-xl md:text-2xl font-black tracking-wider ${theme === 'dark' ? 'text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-200 to-purple-400' : 'text-slate-850'}`}>
+                VEO 3 PRO STUDIO
+              </h1>
+              <p className={`text-[10px] md:text-xs font-mono tracking-widest uppercase ${theme === 'dark' ? 'text-cyan-400/80' : 'text-cyan-600'}`}>
+                Premium UGC Suite & Business Architect V3.5
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className={`p-2.5 rounded-xl border transition ${
+                theme === 'dark' 
+                  ? 'bg-slate-900 border-slate-800 text-yellow-400 hover:bg-slate-800' 
+                  : 'bg-white border-slate-300 text-slate-850 hover:bg-slate-100 shadow-sm'
+              }`}
+              title={theme === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <span className={`text-[11px] font-mono hidden sm:inline-block px-3 py-1.5 rounded-full border ${theme === 'dark' ? 'bg-slate-950 border-slate-800 text-slate-400' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
+              ⚡ System Engine <span className="text-purple-500 font-bold">Gemini 2.5 Flash</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN CONTAINER */}
+      <main className="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-fadeIn">
+        
+        {/* LEFT COLUMN: PARAMETER SIDEBAR */}
+        <aside className="lg:col-span-4 space-y-6 flex flex-col">
+          
+          {/* API KEY CONFIG BOX */}
+          <div className={`p-5 rounded-2xl border backdrop-blur-md relative overflow-hidden bg-gradient-to-br ${sidebarCardBg}`}>
+            <div className="absolute -top-10 -right-10 w-24 h-24 bg-cyan-500/10 rounded-full blur-2xl"></div>
+            <div className="flex items-center justify-between mb-4">
+              <div className={`flex items-center gap-2 ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700'}`}>
+                <Lock className="w-4 h-4" />
+                <h3 className="text-sm font-bold uppercase tracking-wider">Google Gemini API Key</h3>
+              </div>
+              <ShieldCheck className="w-5 h-5 text-emerald-500" />
+            </div>
+
+            <p className={`text-[11px] leading-relaxed mb-3 ${labelColor}`}>
+              Masukkan kunci API Gemini resmi Anda. Seluruh pemrosesan dilakukan secara langsung di sisi klien dan tidak pernah dikirim ke server pihak ketiga.
+            </p>
+
+            <div className="relative flex items-center mb-2">
+              <input 
+                type={showApiKey ? "text" : "password"}
+                placeholder="AIzaSy..."
+                value={apiKey}
+                onChange={(e) => handleSaveApiKey(e.target.value)}
+                className={`w-full rounded-xl px-4 py-2 text-xs md:text-sm font-mono placeholder-slate-500 focus:outline-none transition duration-200 border ${inputBg}`}
+              />
+              <button 
+                type="button"
+                onClick={() => setShowApiKey(!showApiKey)}
+                className="absolute right-3 text-slate-500 hover:text-cyan-500 transition"
+              >
+                {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {apiKey ? (
+              <div className="flex items-center gap-1.5 text-[10px] text-emerald-500 font-mono mt-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> API Key Terdaftar
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-[10px] text-rose-500 font-mono mt-1 animate-pulse">
+                <AlertTriangle className="w-3.5 h-3.5" /> Menunggu Input Kunci API...
+              </div>
+            )}
+          </div>
+
+          {/* PARAMETER CONFIGURATION FORM */}
+          <div className={`border rounded-2xl p-5 space-y-4 bg-gradient-to-b ${formCardBg}`}>
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-200/10">
+              <Briefcase className={`w-5 h-5 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-600'}`} />
+              <h3 className={`text-sm font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-100' : 'text-slate-800'}`}>
+                Parameter Bisnis Global
+              </h3>
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${labelColor}`}>
+                <DollarSign className="w-3.5 h-3.5 text-cyan-500" /> Nama Produk / Bisnis
+              </label>
+              <input 
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs md:text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg}`}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider ${labelColor}`}>
+                Deskripsi Singkat & Cara Kerja
+              </label>
+              <textarea 
+                rows={2}
+                value={formData.desc}
+                onChange={(e) => setFormData({ ...formData, desc: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs md:text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 transition resize-none border ${inputBg}`}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider ${labelColor}`}>
+                Keunggulan Utama / Karakter Fisik
+              </label>
+              <input 
+                type="text"
+                value={formData.characteristics}
+                onChange={(e) => setFormData({ ...formData, characteristics: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs md:text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg}`}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}>
+                  Harga Jual (Rp)
+                </label>
+                <input 
+                  type="number"
+                  value={formData.price}
+                  onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                  className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition font-mono border ${inputBg}`}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}>
+                  Modal Awal (Rp)
+                </label>
+                <input 
+                  type="number"
+                  value={formData.capital}
+                  onChange={(e) => setFormData({ ...formData, capital: e.target.value })}
+                  className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition font-mono border ${inputBg}`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-0.5 ${labelColor}`}>
+                  <Target className="w-3 h-3 text-cyan-500" /> Target Omzet (Rp)
+                </label>
+                <input 
+                  type="number"
+                  value={formData.targetOmzet}
+                  onChange={(e) => setFormData({ ...formData, targetOmzet: e.target.value })}
+                  className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition font-mono border ${inputBg}`}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-0.5 ${labelColor}`}>
+                  <MapPin className="w-3 h-3 text-purple-500" /> Lokasi Utama
+                </label>
+                <input 
+                  type="text"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg}`}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${labelColor}`}>
+                <Users className="w-3.5 h-3.5 text-cyan-500" /> Target Pasar Awal
+              </label>
+              <input 
+                type="text"
+                value={formData.initialMarket}
+                onChange={(e) => setFormData({ ...formData, initialMarket: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs md:text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg}`}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${labelColor}`}>
+                <Layers3 className="w-3.5 h-3.5 text-purple-500" /> Kategori Industri Makro
+              </label>
+              <select
+                value={formData.industryCategory}
+                onChange={(e) => setFormData({ ...formData, industryCategory: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg} ${
+                  theme === 'dark' ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-850'
+                }`}
+              >
+                {INDUSTRY_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${labelColor}`}>
+                <Compass className="w-3.5 h-3.5 text-cyan-500" /> Strategi Marketing Angle
+              </label>
+              <select
+                value={formData.marketingAngle}
+                onChange={(e) => setFormData({ ...formData, marketingAngle: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg} ${
+                  theme === 'dark' ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-850'
+                }`}
+              >
+                {MARKETING_ANGLES.map((angle) => (
+                  <option key={angle.value} value={angle.value}>
+                    {angle.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 ${labelColor}`}>
+                <Flame className="w-3.5 h-3.5 text-purple-500 animate-pulse" /> Viral Hook Style
+              </label>
+              <select
+                value={formData.viralHookStyle}
+                onChange={(e) => setFormData({ ...formData, viralHookStyle: e.target.value })}
+                className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg} ${
+                  theme === 'dark' ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-850'
+                }`}
+              >
+                {VIRAL_HOOK_STYLES.map((hook) => (
+                  <option key={hook.value} value={hook.value}>
+                    {hook.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* DYNAMIC FINANCIAL SANITY CHECK */}
+          <div className={`border rounded-2xl p-5 space-y-4 shadow-xl ${
+            theme === 'dark' ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
+          }`}>
+            <div className="flex items-center gap-1.5 pb-2 border-b border-slate-200/10 justify-between">
+              <div className="flex items-center gap-1.5">
+                <TrendingUp className="w-4.5 h-4.5 text-cyan-500" />
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-300' : 'text-slate-850'}`}>
+                  Sanity Check Finansial
+                </h3>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <span className="text-[10px] block uppercase text-slate-400">Analisis Target Realistis:</span>
+                <span className={`text-xs font-bold ${sanityInfo.color}`}>{sanityInfo.text}</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className={`p-2 rounded-xl border ${theme === 'dark' ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                  <span className="text-[9px] text-slate-400 block uppercase">Min. Penjualan Bulanan:</span>
+                  <span className={`font-mono font-bold ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700'}`}>{sanityInfo.neededQty.toLocaleString('id-ID')} unit</span>
+                </div>
+                <div className={`p-2 rounded-xl border ${theme === 'dark' ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                  <span className="text-[9px] text-slate-400 block uppercase">Min. Klik Pengunjung:</span>
+                  <span className={`font-mono font-bold ${theme === 'dark' ? 'text-purple-400' : 'text-purple-700'}`}>{sanityInfo.neededTraffic.toLocaleString('id-ID')} klik</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* RIGHT COLUMN: WORKSPACE AND OUTPUT */}
+        <section className="lg:col-span-8 flex flex-col space-y-6">
+
+          {/* WARNING BANNER */}
+          {!apiKey && (
+            <div className={`p-4 border rounded-2xl flex items-start gap-3 animate-pulse shadow-lg ${
+              theme === 'dark' 
+                ? 'bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-red-500/10 border-amber-500/30' 
+                : 'bg-amber-50 border-amber-300'
+            }`}>
+              <AlertTriangle className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
+              <div>
+                <h4 className={`text-sm font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-amber-300' : 'text-amber-850'}`}>Akses Studio Terbatas</h4>
+                <p className={`text-xs mt-1 leading-relaxed ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                  Untuk menjalankan penganalisis data, pembuat naskah video, kalender konten, dan model kecerdasan buatan, Anda wajib mengisi kunci API Gemini di sidebar sebelah kiri terlebih dahulu.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* TABS NAVIGATION */}
+          <div className={`border rounded-2xl p-2 flex flex-wrap gap-1 shadow-md ${theme === 'dark' ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
+            <button
+              onClick={() => setActiveTab('planner')}
+              className={`flex-1 min-w-[120px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs md:text-sm font-bold tracking-wider transition duration-300 ${
+                activeTab === 'planner' ? buttonActiveTab : buttonInactiveTab
+              }`}
+            >
+              <Briefcase className="w-4.5 h-4.5" />
+              Perencana Bisnis
+            </button>
+
+            <button
+              onClick={() => setActiveTab('calendar')}
+              className={`flex-1 min-w-[120px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs md:text-sm font-bold tracking-wider transition duration-300 ${
+                activeTab === 'calendar' ? buttonActiveTab : buttonInactiveTab
+              }`}
+            >
+              <Calendar className="w-4.5 h-4.5" />
+              Kalender Konten
+            </button>
+
+            <button
+              onClick={() => setActiveTab('caption')}
+              className={`flex-1 min-w-[120px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs md:text-sm font-bold tracking-wider transition duration-300 ${
+                activeTab === 'caption' ? buttonActiveTab : buttonInactiveTab
+              }`}
+            >
+              <FileText className="w-4.5 h-4.5" />
+              Caption Viral Lab
+            </button>
+
+            <button
+              onClick={() => setActiveTab('generator')}
+              className={`flex-1 min-w-[120px] flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs md:text-sm font-bold tracking-wider transition duration-300 ${
+                activeTab === 'generator' ? buttonActiveTab : buttonInactiveTab
+              }`}
+            >
+              <Video className="w-4.5 h-4.5" />
+              Multimodal UGC
+            </button>
+          </div>
+
+          {/* MULTIMODAL UGC TOOLBOX */}
+          {activeTab === 'generator' && (
+            <div className={`border rounded-2xl p-5 space-y-6 shadow-xl ${theme === 'dark' ? 'bg-slate-900/60 border-purple-500/20' : 'bg-white border-slate-200'}`}>
+              
+              {/* AUTONOMOUS OVERRIDES */}
+              <div className="space-y-4 pb-4 border-b border-slate-200/10">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <div className={`flex items-center gap-2 ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700'}`}>
+                    <Sparkles className="w-4.5 h-4.5" />
+                    <h3 className="text-xs md:text-sm font-black uppercase tracking-wider">Otonomi Video UGC</h3>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <span className="text-[11px] text-slate-400 uppercase font-mono">Gunakan Data Produk Khusus:</span>
+                    <input 
+                      type="checkbox"
+                      checked={ugcAutonomous.useAutonomous}
+                      onChange={(e) => setUgcAutonomous({ ...ugcAutonomous, useAutonomous: e.target.checked })}
+                      className="rounded border-slate-800 text-purple-600 focus:ring-purple-500"
+                    />
+                  </label>
+                </div>
+
+                {ugcAutonomous.useAutonomous && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fadeIn">
+                    <div className="space-y-1">
+                      <span className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}>Nama Produk Khusus UGC</span>
+                      <input 
+                        type="text"
+                        placeholder="Contoh: Basreng Extra Pedas Daun Jeruk Purut"
+                        value={ugcAutonomous.name}
+                        onChange={(e) => setUgcAutonomous({ ...ugcAutonomous, name: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg}`}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <span className={`text-[10px] font-bold uppercase tracking-wider ${labelColor}`}>Deskripsi Khusus UGC</span>
+                      <textarea
+                        rows={1}
+                        placeholder="Detail basreng renyah yang dilumuri bumbu basah cabai asli..."
+                        value={ugcAutonomous.desc}
+                        onChange={(e) => setUgcAutonomous({ ...ugcAutonomous, desc: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 transition border ${inputBg}`}
+                      />
+                    </div>
+                  </div>
+                )}
+                <p className="text-[10px] text-slate-400 italic">
+                  *Jika otonomi dimatikan atau kosong, AI secara otomatis merujuk ke data bisnis global yang ada di sidebar kiri.
+                </p>
+              </div>
+
+              {/* MEDIA ATTACHMENTS FOR MULTIMODAL VISION SYSTEM */}
+              <div className="flex items-center justify-between">
+                <div className={`flex items-center gap-2 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-700'}`}>
+                  <Upload className="w-4.5 h-4.5" />
+                  <h3 className="text-sm font-bold uppercase tracking-wider">Aset Studio Foto Produk & Model</h3>
+                </div>
+                <span className="text-[10px] text-slate-400 font-mono">Bantu AI Visual Memahami Produk Anda</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                {/* Product Staging Media */}
+                <div className="space-y-2">
+                  <span className={`text-[11px] font-bold uppercase ${labelColor}`}>1. Unggah Foto Produk (Opsional)</span>
+                  <div className={`flex flex-col justify-center items-center border-2 border-dashed rounded-xl p-4 transition cursor-pointer relative group ${
+                    theme === 'dark' ? 'border-slate-800 hover:border-purple-500/50 bg-slate-950' : 'border-slate-300 hover:border-purple-400 bg-slate-50'
+                  }`}>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, 'product')}
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                    />
+                    <Upload className="w-8 h-8 text-slate-500 group-hover:text-purple-500 mb-2 transition" />
+                    <span className={`text-xs font-bold ${theme === 'dark' ? 'text-slate-400 group-hover:text-purple-300' : 'text-slate-600 group-hover:text-purple-700'}`}>Pilih Gambar Produk</span>
+                  </div>
+
+                  {productImage && (
+                    <div className={`relative rounded-xl border overflow-hidden flex items-center justify-center p-2 ${theme === 'dark' ? 'border-slate-800 bg-slate-950' : 'border-slate-200 bg-white'}`}>
+                      <img src={productImage} alt="Preview Produk" className="max-h-24 object-contain rounded-lg" />
+                      <button 
+                        onClick={() => handleRemoveImage('product')}
+                        className="absolute top-2 right-2 p-1 bg-red-950/80 hover:bg-red-900 text-red-400 border border-red-500/30 rounded-lg transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Model / Talent Media */}
+                <div className="space-y-2">
+                  <span className={`text-[11px] font-bold uppercase ${labelColor}`}>2. Unggah Foto Model / Talent (Opsional)</span>
+                  <div className={`flex flex-col justify-center items-center border-2 border-dashed rounded-xl p-4 transition cursor-pointer relative group ${
+                    theme === 'dark' ? 'border-slate-800 hover:border-purple-500/50 bg-slate-950' : 'border-slate-300 hover:border-purple-400 bg-slate-50'
+                  }`}>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => handleImageUpload(e, 'model')}
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                    />
+                    <Upload className="w-8 h-8 text-slate-500 group-hover:text-purple-500 mb-2 transition" />
+                    <span className={`text-xs font-bold ${theme === 'dark' ? 'text-slate-400 group-hover:text-purple-300' : 'text-slate-600 group-hover:text-purple-700'}`}>Pilih Gambar Model</span>
+                  </div>
+
+                  {modelImage && (
+                    <div className={`relative rounded-xl border overflow-hidden flex items-center justify-center p-2 ${theme === 'dark' ? 'border-slate-800 bg-slate-950' : 'border-slate-200 bg-white'}`}>
+                      <img src={modelImage} alt="Preview Model" className="max-h-24 object-contain rounded-lg" />
+                      <button 
+                        onClick={() => handleRemoveImage('model')}
+                        className="absolute top-2 right-2 p-1 bg-red-950/80 hover:bg-red-900 text-red-400 border border-red-500/30 rounded-lg transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* DYNAMIC COMPONENT PANEL */}
+          <div className={`border rounded-2xl p-6 shadow-2xl relative min-h-[300px] flex flex-col justify-between ${
+            theme === 'dark' ? 'bg-slate-900/40 border-slate-850' : 'bg-white border-slate-200'
+          }`}>
+            
+            <div className={`flex items-center justify-between pb-4 border-b mb-6 ${theme === 'dark' ? 'border-slate-850' : 'border-slate-100'}`}>
+              <div className="flex items-center gap-2">
+                <span className={`w-2.5 h-2.5 rounded-full animate-pulse ${theme === 'dark' ? 'bg-cyan-400' : 'bg-cyan-600'}`}></span>
+                <h3 className={`text-sm font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-200' : 'text-slate-800'}`}>
+                  {activeTab === 'planner' && "Laporan Perencana Bisnis Elite"}
+                  {activeTab === 'calendar' && "Kalender Konten Viral Terpadu"}
+                  {activeTab === 'caption' && "Laboratorium Copywriting Copy-Paste"}
+                  {activeTab === 'generator' && "Naskah Komersial UGC Premium"}
+                </h3>
+              </div>
+
+              {outputs[activeTab] && (
+                <button
+                  onClick={() => copyToClipboard(outputs[activeTab], activeTab)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition duration-300 ${
+                    theme === 'dark' 
+                      ? 'bg-slate-800 hover:bg-cyan-500/20 hover:text-cyan-400 text-slate-300 border border-slate-700/50' 
+                      : 'bg-slate-100 hover:bg-cyan-50 hover:text-cyan-700 text-slate-700 border border-slate-200'
+                  }`}
+                >
+                  {isCopied[activeTab] ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-500" />
+                      Tersalin!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      Salin Semua
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            <div className="flex-grow">
+              {isLoading ? (
+                <div className="flex flex-col justify-center items-center py-20 space-y-4">
+                  <div className="relative animate-bounce">
+                    <div className="absolute inset-0 bg-cyan-500/20 rounded-full blur-xl animate-pulse"></div>
+                    <Loader2 className={`w-12 h-12 animate-spin relative ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'}`} />
+                  </div>
+                  <div className="text-center space-y-1">
+                    <p className={`font-bold text-sm tracking-wider animate-pulse uppercase ${theme === 'dark' ? 'text-cyan-300' : 'text-cyan-700'}`}>
+                      {loadingMsg}
+                    </p>
+                    <p className="text-slate-500 text-xs font-mono">
+                      Menghubungkan ke Gemini 2.5 Engine...
+                    </p>
+                  </div>
+                </div>
+              ) : outputs[activeTab] ? (
+                <div className="space-y-6 animate-fadeIn">
+                  
+                  {activeTab === 'generator' && (
+                    <FiveSceneStoryboard 
+                      rawText={outputs[activeTab]} 
+                      productName={(ugcAutonomous.useAutonomous && ugcAutonomous.name) ? ugcAutonomous.name : formData.name} 
+                      theme={theme} 
+                    />
+                  )}
+
+                  <div className="selection:bg-purple-500/30 overflow-x-auto">
+                    {parseMarkdownToReact(outputs[activeTab], (txt) => copyToClipboard(txt, 'inline'), theme)}
+                  </div>
+
+                  {activeTab === 'planner' && outputs.planner.includes("KESIMPULAN INVESTOR") && (
+                    <div className={`mt-8 p-6 border rounded-2xl relative overflow-hidden bg-gradient-to-br ${
+                      theme === 'dark' ? 'from-indigo-950/20 to-purple-950/10 border-purple-500/30' : 'from-purple-50 to-indigo-50 border-purple-200'
+                    }`}>
+                      <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl"></div>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Flame className="w-5 h-5 text-purple-500" />
+                        <h4 className={`text-sm font-black uppercase tracking-wider ${theme === 'dark' ? 'text-purple-300' : 'text-purple-800'}`}>Tindakan Prioritas Investor</h4>
+                      </div>
+                      <p className={`text-xs leading-relaxed ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'}`}>
+                        Peringatan: Strategi pertumbuhan di atas telah dioptimasi secara otomatis. Berfokuslah pada langkah nyata **Roadmap Fase 1 (Validasi Pasar)** dalam 7 hari pertama untuk mengamankan kas masuk.
+                      </p>
+                    </div>
+                  )}
+
+                </div>
+              ) : (
+                <div className="flex flex-col justify-center items-center py-20 text-slate-500 text-center font-sans">
+                  <div className={`p-4 rounded-full border mb-3 ${theme === 'dark' ? 'bg-slate-950 border-slate-850' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
+                    <Film className="w-10 h-10 animate-pulse text-purple-500" />
+                  </div>
+                  <h4 className={`text-sm font-bold uppercase tracking-widest ${theme === 'dark' ? 'text-slate-400' : 'text-slate-700'}`}>Studio Siap Beroperasi</h4>
+                  <p className="text-xs text-slate-500 max-w-sm mt-1">
+                    Silakan lengkapi profil produk di sisi kiri, pilih tab fitur yang Anda inginkan, lalu klik tombol generate di bawah ini.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* ACTION GENERATE */}
+            <div className={`mt-8 pt-4 border-t flex justify-end ${theme === 'dark' ? 'border-slate-850' : 'border-slate-100'}`}>
+              <button
+                onClick={executeGeminiCall}
+                disabled={isLoading || !apiKey}
+                className={`w-full md:w-auto flex items-center justify-center gap-2 py-3.5 px-8 rounded-2xl text-xs md:text-sm font-black uppercase tracking-widest transition duration-300 transform active:scale-98 ${
+                  !apiKey 
+                    ? 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed' 
+                    : 'bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-500 hover:shadow-lg hover:shadow-cyan-500/25 hover:brightness-110 border border-cyan-400/30 text-slate-950 font-black'
+                }`}
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Merumuskan Solusi...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 animate-spin-slow" />
+                    Kirim Perintah ke AI
+                  </>
+                )}
+              </button>
+            </div>
+
+          </div>
+
+          {/* DYNAMIC TRICKS BOX */}
+          <div className={`border rounded-2xl p-5 flex flex-col md:flex-row items-center gap-4 ${
+            theme === 'dark' ? 'bg-slate-900/20 border-slate-850' : 'bg-white border-slate-200'
+          }`}>
+            <div className={`p-3 rounded-full border shrink-0 ${theme === 'dark' ? 'bg-cyan-950/30 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600'}`}>
+              <Lightbulb className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <h4 className={`text-xs font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-300' : 'text-slate-850'}`}>💡 Tips Pemasaran UGC Berdampak Tinggi</h4>
+              <p className={`text-xs mt-1 leading-relaxed ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                Dengan mengunggah gambar produk nyata Anda, teknologi multimodal Gemini akan secara otomatis mengenali elemen fisik penting (seperti taburan daun jeruk atau warna kemasan) untuk disematkan langsung di dalam naskah adegan. Cobalah sekarang!
+              </p>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+
+      {/* FOOTER */}
+      <footer className={`border-t py-6 text-center text-[10px] md:text-xs font-mono mt-12 ${
+        theme === 'dark' ? 'border-slate-900 bg-slate-950 text-slate-500' : 'border-slate-200 bg-slate-100 text-slate-600'
+      }`}>
+        <p>© 2026 Veo 3 Pro Studio Suite V3.5. All rights reserved.</p>
+        <p className="mt-1 opacity-80">Dirancang khusus untuk akselerasi pertumbuhan pasar digital Indonesia.</p>
+      </footer>
+
+    </div>
+  );
+}
